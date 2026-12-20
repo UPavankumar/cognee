@@ -44,9 +44,11 @@ CELL_PATTERNS = (
     re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"),  # email
     re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"),  # uuid
     re.compile(r"\bak_[0-9a-f]{16,}\b"),  # key hash
-    # A filesystem path with an account directory or a drive letter: a model or
-    # provider setting pointing at a local file names the OS account.
-    re.compile(r"(^|[^A-Za-z0-9])(/Users/|/home/|/root/|[A-Za-z]:\\)[^\s,;]*"),
+    # A filesystem path: an account directory, a drive letter, or the run directory a
+    # Unix socket lives in. A model or provider setting pointing at a local file names
+    # the OS account, and an error route on a socket deployment starts with the socket
+    # path (/run/cognee.sock:None/api/v1/...), which names the local install.
+    re.compile(r"(^|[^A-Za-z0-9])(/Users/|/home/|/root/|/run/|/var/|/tmp/|[A-Za-z]:\\)[^\s,;]*"),
 )
 # The SQL redaction runs on lower-cased values, so it also needs the lower-case
 # macOS home directory; the post-write guard keeps the exact case, because route
