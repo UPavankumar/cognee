@@ -636,6 +636,14 @@ class TelemetryAggregateExtractTest(unittest.TestCase):
                     csv.writer(handle).writerows([["llm_model"], [model]])
                 with self.assertRaisesRegex(SystemExit, "PRIVACY GUARD"):
                     self.extract._guard(path)
+        # a route that still carries a Unix socket path names the local install
+        path = self.out_dir / "socket_route.csv"
+        with path.open("w", newline="") as handle:
+            csv.writer(handle).writerows(
+                [["endpoint"], ["GET /run/cognee.sock:None/api/v1/datasets"]]
+            )
+        with self.assertRaisesRegex(SystemExit, "PRIVACY GUARD"):
+            self.extract._guard(path)
         # route templates stay: lower-case segments are not account directories
         path = self.out_dir / "routes.csv"
         with path.open("w", newline="") as handle:
