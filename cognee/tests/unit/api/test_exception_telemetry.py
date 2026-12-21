@@ -199,9 +199,39 @@ def _fake_request(method: str, path: str, path_params: dict | None = None):
 
     request = MagicMock()
     request.method = method
-    request.url.path = path
+    request.scope = {"path": path, "root_path": ""}
     request.path_params = path_params or {}
     return request
+
+
+def test_unix_socket_deployment_keeps_the_socket_path_out_of_the_event():
+    """uvicorn reports a Unix socket as ``scope["server"]``, and Starlette rebuilds
+    ``request.url`` from it when a request carries no Host header (HTTP/1.0 clients send
+    none). The rebuilt path then starts with the socket path, so reading ``request.url.path``
+    sent ``/run/cognee.sock:None/api/v1/...`` to telemetry and named the local socket."""
+    from starlette.requests import Request
+
+    from cognee.api.exception_telemetry import _endpoint
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/api/v1/datasets/abc-123/graph",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [],
+        "server": ("/run/cognee.sock", None),
+        "path_params": {"dataset_id": "abc-123"},
+    }
+    request = Request(scope)
+
+    # The reproduction: the URL Starlette rebuilds really does carry the socket path.
+    assert request.url.path != scope["path"]
+
+    endpoint = _endpoint(request)
+    assert endpoint == "GET /api/v1/datasets/{dataset_id}/graph"
+    assert "/run/" not in endpoint
 
 
 class TestRealApplicationWiring:
