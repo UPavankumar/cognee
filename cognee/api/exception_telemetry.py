@@ -41,7 +41,13 @@ def _endpoint(request) -> str:
     if request is None:
         return f"UNKNOWN {UNMATCHED_ROUTE}"
     method = getattr(request, "method", None) or "UNKNOWN"
-    path = getattr(getattr(request, "url", None), "path", None)
+    # scope["path"], never request.url.path: on a Unix socket deployment uvicorn puts the
+    # socket path in scope["server"], and Starlette rebuilds the URL from it when a request
+    # arrives without a Host header (HTTP/1.0 clients send none), so request.url.path comes
+    # back as "/run/cognee.sock:None/api/v1/..." and the local path would ride into the event.
+    # The scope path is the request target alone.
+    scope = getattr(request, "scope", None) or {}
+    path = f"{scope.get('root_path') or ''}{scope.get('path') or ''}"
     if not path:
         return f"{method} {UNMATCHED_ROUTE}"
     params = dict(getattr(request, "path_params", None) or {})
